@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AEA – A Nationwide Presence</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy:  #0d1f3c;
+    --blue:  #1a3f72;
+    --accent:#1d6fce;
+    --light: #e8f0fb;
+    --cyan:  #3db3f5;
+    --white: #ffffff;
+    --gray:  #f0f4fa;
+    --text:  #1a2840;
+  }
+  body { font-family:'Barlow',sans-serif; background:var(--gray); color:var(--text); min-height:100vh; }
+
+  /* HEADER */
+  header {
+    background:var(--navy);
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 36px;
+    position:sticky; top:0; z-index:1000;
+    box-shadow:0 2px 16px rgba(0,0,0,.35);
+  }
+  .logo-wrap { display:flex; align-items:center; gap:14px; }
+  .logo-text { display:flex; flex-direction:column; line-height:1.1; }
+  .logo-text .brand {
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:1.45rem; font-weight:800; color:var(--white); letter-spacing:.06em;
+  }
+  .logo-text .sub {
+    font-size:.65rem; font-weight:500; color:var(--cyan);
+    letter-spacing:.12em; text-transform:uppercase;
+  }
+  .header-badge {
+    background:linear-gradient(135deg,var(--accent),var(--cyan));
+    color:#fff; font-family:'Barlow Condensed',sans-serif;
+    font-weight:700; font-size:.85rem; letter-spacing:.08em;
+    padding:6px 18px; border-radius:40px; white-space:nowrap;
+  }
+
+  /* HERO */
+  .hero {
+    background:linear-gradient(100deg,var(--navy) 0%,var(--blue) 60%,#1a5ba8 100%);
+    padding:32px 36px 28px;
+    display:flex; align-items:center; gap:24px; flex-wrap:wrap;
+  }
+  .hero-pin { font-size:2rem; color:var(--cyan); }
+  .hero h1 {
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:2.1rem; font-weight:800; color:#fff; letter-spacing:.03em;
+  }
+  .hero p { color:rgba(255,255,255,.72); font-size:.95rem; margin-top:4px; max-width:520px; }
+  .hero-stats {
+    margin-left:auto;
+    display:flex; align-items:center; gap:10px;
+    background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.18);
+    border-radius:12px; padding:14px 22px; flex-shrink:0;
+  }
+  .hero-stats .num {
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:2.4rem; font-weight:800; color:var(--cyan); line-height:1;
+  }
+  .hero-stats .lbl {
+    font-size:.75rem; color:rgba(255,255,255,.8); font-weight:600;
+    text-transform:uppercase; letter-spacing:.1em; line-height:1.3;
+  }
+
+  /* LAYOUT */
+  .main-wrap {
+    display:grid; grid-template-columns:1fr 360px; gap:0;
+    height:calc(100vh - 160px); min-height:600px;
+  }
+
+  /* MAP */
+  .map-panel { position:relative; overflow:hidden; }
+  #mapEl { width:100%; height:100%; }
+
+  /* PANEL */
+  .branches-panel {
+    background:var(--white); border-left:1px solid #d4dff0;
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  .panel-header {
+    background:var(--navy); padding:20px 22px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .panel-header .icon {
+    background:var(--accent); border-radius:8px;
+    width:36px; height:36px;
+    display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0;
+  }
+  .panel-header h2 {
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:1.25rem; font-weight:800; color:#fff;
+    letter-spacing:.08em; text-transform:uppercase;
+  }
+  .branch-grid { display:grid; grid-template-columns:1fr 1fr; overflow-y:auto; flex:1; }
+  .branch-item {
+    display:flex; align-items:center; gap:10px;
+    padding:11px 14px;
+    border-bottom:1px solid #edf2f9; border-right:1px solid #edf2f9;
+    cursor:pointer; transition:background .15s,transform .12s;
+  }
+  .branch-item:nth-child(even) { border-right:none; }
+  .branch-item:hover { background:var(--light); transform:translateX(2px); }
+  .branch-item.highlighted { background:#ddeeff; }
+  .branch-num {
+    width:24px; height:24px; border-radius:50%;
+    background:var(--navy); color:#fff;
+    font-size:.66rem; font-weight:700;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .branch-name { font-size:.8rem; font-weight:600; color:var(--text); line-height:1.2; }
+
+  /* FOOTER */
+  .footer-strip { background:var(--navy); display:flex; align-items:stretch; flex-wrap:wrap; }
+  .footer-item {
+    flex:1; min-width:150px;
+    display:flex; align-items:center; gap:12px;
+    padding:18px 22px; border-right:1px solid rgba(255,255,255,.1);
+  }
+  .footer-item:last-child { border-right:none; }
+  .footer-icon { font-size:1.5rem; color:var(--cyan); }
+  .ft-title { font-size:.78rem; font-weight:700; color:#fff; letter-spacing:.1em; text-transform:uppercase; }
+  .ft-sub { font-size:.7rem; color:rgba(255,255,255,.6); margin-top:2px; }
+  .footer-tagline {
+    background:rgba(255,255,255,.06); border-left:1px solid rgba(255,255,255,.1);
+    display:flex; align-items:center; padding:18px 26px; gap:12px;
+  }
+  .footer-tagline .tl-icon { font-size:1.5rem; color:var(--cyan); }
+  .footer-tagline p { font-size:.78rem; font-weight:600; color:#fff; line-height:1.4; }
+  .footer-tagline p span { color:var(--cyan); }
+
+  /* MODAL */
+  .modal-overlay {
+    position:fixed; inset:0;
+    background:rgba(10,20,40,.78); backdrop-filter:blur(6px);
+    z-index:9999;
+    display:flex; align-items:center; justify-content:center;
+    opacity:0; pointer-events:none; transition:opacity .3s; padding:20px;
+  }
+  .modal-overlay.open { opacity:1; pointer-events:all; }
+  .modal {
+    background:#fff; border-radius:18px;
+    width:100%; max-width:680px; max-height:88vh;
+    overflow:hidden; display:flex; flex-direction:column;
+    transform:translateY(30px) scale(.96);
+    transition:transform .35s cubic-bezier(.22,1,.36,1);
+    box-shadow:0 30px 80px rgba(0,0,0,.5);
+  }
+  .modal-overlay.open .modal { transform:translateY(0) scale(1); }
+  .modal-header {
+    background:var(--navy); padding:20px 24px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .modal-header-left { display:flex; align-items:center; gap:12px; }
+  .modal-pin-icon {
+    background:var(--accent); border-radius:8px;
+    width:38px; height:38px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.15rem; color:#fff; flex-shrink:0;
+  }
+  .modal-title { font-family:'Barlow Condensed',sans-serif; font-size:1.5rem; font-weight:800; color:#fff; letter-spacing:.04em; }
+  .modal-subtitle { font-size:.72rem; color:var(--cyan); font-weight:600; letter-spacing:.1em; text-transform:uppercase; }
+  .modal-close {
+    background:rgba(255,255,255,.12); border:none; color:#fff;
+    width:36px; height:36px; border-radius:50%; font-size:1.2rem;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    transition:background .2s;
+  }
+  .modal-close:hover { background:rgba(255,255,255,.25); }
+  .modal-body { padding:24px; overflow-y:auto; flex:1; }
+  .gallery-label { font-size:.7rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); margin-bottom:14px; }
+  .gallery-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .gallery-card {
+    border-radius:10px; overflow:hidden; aspect-ratio:4/3;
+    background:var(--light); position:relative;
+    box-shadow:0 4px 16px rgba(0,0,0,.1);
+    transition:transform .2s,box-shadow .2s;
+  }
+  .gallery-card:hover { transform:scale(1.03); box-shadow:0 8px 24px rgba(0,0,0,.18); }
+  .gallery-card img { width:100%; height:100%; object-fit:cover; display:block; }
+  .gallery-card .img-overlay {
+    position:absolute; bottom:0; left:0; right:0;
+    background:linear-gradient(transparent,rgba(13,31,60,.7));
+    padding:10px 12px 8px; font-size:.68rem; font-weight:600;
+    color:rgba(255,255,255,.9); letter-spacing:.06em;
+  }
+  .gallery-card .placeholder {
+    width:100%; height:100%;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+    background:linear-gradient(135deg,var(--light),#ccdff7);
+  }
+  .gallery-card .placeholder .ph-icon { font-size:2rem; opacity:.4; }
+  .gallery-card .placeholder .ph-text { font-size:.65rem; font-weight:600; color:var(--blue); opacity:.6; text-align:center; padding:0 10px; }
+
+  /* Leaflet tooltip */
+  .aea-tip {
+    background:#0d1f3c !important; border:none !important;
+    color:#fff !important; font-family:'Barlow',sans-serif !important;
+    font-size:.76rem !important; font-weight:700 !important;
+    padding:4px 10px !important; border-radius:6px !important;
+    box-shadow:0 4px 12px rgba(0,0,0,.3) !important;
+    white-space:nowrap !important;
+  }
+  .aea-tip::before,.aea-tip.leaflet-tooltip-top::before { border-top-color:#0d1f3c !important; }
+
+  @media(max-width:900px){
+    .main-wrap { grid-template-columns:1fr; height:auto; }
+    #mapEl { height:420px; }
+    .branches-panel { max-height:480px; }
+    .hero-stats { margin-left:0; }
+  }
+  @media(max-width:520px){
+    header { padding:12px 16px; }
+    .hero { padding:20px 16px; }
+    .hero h1 { font-size:1.5rem; }
+    .gallery-grid { grid-template-columns:1fr; }
+    .modal-body { padding:16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo-wrap">
+    <!-- AEA Logo SVG — no external icon, just the triangle mark + text -->
+    <svg width="50" height="42" viewBox="0 0 50 42" xmlns="http://www.w3.org/2000/svg" aria-label="AEA logo">
+      <polygon points="25,1 49,41 1,41" fill="none" stroke="#3db3f5" stroke-width="3" stroke-linejoin="round"/>
+      <polygon points="25,9 43,41 7,41"  fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+      <text x="6"  y="39" font-family="Arial Black,Arial,sans-serif" font-size="12" font-weight="900" fill="#ffffff">A</text>
+      <text x="19" y="39" font-family="Arial Black,Arial,sans-serif" font-size="12" font-weight="900" fill="#3db3f5">E</text>
+      <text x="32" y="39" font-family="Arial Black,Arial,sans-serif" font-size="12" font-weight="900" fill="#ffffff">A</text>
+    </svg>
+    <div class="logo-text">
+      <span class="brand">AEA</span>
+      <span class="sub">Professional Training &amp; Development</span>
+    </div>
+  </div>
+  <div class="header-badge">📍 29+ Branches Across Egypt</div>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-pin">📌</div>
+  <div>
+    <h1>A Nationwide Presence</h1>
+    <p>Empowering learners across Egypt — a wide network committed to making quality education accessible to all.</p>
+  </div>
+  <div class="hero-stats">
+    <div class="num">29+</div>
+    <div class="lbl">Branches<br>Across Egypt<br>&amp; Growing</div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main-wrap">
+  <div class="map-panel">
+    <div id="mapEl"></div>
+  </div>
+  <div class="branches-panel">
+    <div class="panel-header">
+      <div class="icon">📍</div>
+      <div><h2>Our Branches</h2></div>
+    </div>
+    <div class="branch-grid" id="branchGrid"></div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer-strip">
+  <div class="footer-item">
+    <div class="footer-icon">🎓</div>
+    <div><div class="ft-title">Wider Reach</div><div class="ft-sub">Closer to you, wherever you are.</div></div>
+  </div>
+  <div class="footer-item">
+    <div class="footer-icon">🤝</div>
+    <div><div class="ft-title">Stronger Communities</div><div class="ft-sub">Building connections and empowering futures.</div></div>
+  </div>
+  <div class="footer-item">
+    <div class="footer-icon">📈</div>
+    <div><div class="ft-title">One Vision</div><div class="ft-sub">Delivering excellence across every city.</div></div>
+  </div>
+  <div class="footer-tagline">
+    <div class="tl-icon">🏛️</div>
+    <p>One Academy, Many Locations.<br><span>Limitless Opportunities.</span></p>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-header-left">
+        <div class="modal-pin-icon">📍</div>
+        <div>
+          <div class="modal-title" id="modalTitle">Branch Name</div>
+          <div class="modal-subtitle">AEA Branch Gallery</div>
+        </div>
+      </div>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="gallery-label">Branch Gallery — 4 Photos</div>
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const branches = [
+  {id:1,  name:"Nasr City",          slug:"nasr_city",          lat:30.0626, lng:31.3358},
+  {id:2,  name:"Dokki",              slug:"dokki",               lat:30.0374, lng:31.2113},
+  {id:3,  name:"Maadi",              slug:"maadi",               lat:29.9602, lng:31.2569},
+  {id:4,  name:"6 October",          slug:"6_october",           lat:29.9285, lng:30.9188},
+  {id:5,  name:"Shubra",             slug:"shubra",              lat:30.1089, lng:31.2424},
+  {id:6,  name:"Faiyum",             slug:"faiyum",              lat:29.3084, lng:30.8428},
+  {id:7,  name:"Banha",              slug:"banha",               lat:30.4618, lng:31.1828},
+  {id:8,  name:"Tanta",              slug:"tanta",               lat:30.7865, lng:31.0004},
+  {id:9,  name:"Damanhour",          slug:"damanhour",           lat:31.0364, lng:30.4685},
+  {id:10, name:"Kafr El-Sheikh 1",   slug:"kafr_el_sheikh_1",   lat:31.1107, lng:30.9388},
+  {id:11, name:"Kafr El-Sheikh 2",   slug:"kafr_el_sheikh_2",   lat:31.1207, lng:30.9488},
+  {id:12, name:"Zagazig",            slug:"zagazig",             lat:30.5877, lng:31.5021},
+  {id:13, name:"Alex – Camp Shezar", slug:"alex_camp_shezar",   lat:31.1980, lng:29.9160},
+  {id:14, name:"Alex – Agami",       slug:"alex_agami",          lat:31.1380, lng:29.7800},
+  {id:15, name:"Shebin El Kom",      slug:"shebin_el_kom",       lat:30.5578, lng:31.0107},
+  {id:16, name:"Port Said",          slug:"port_said",           lat:31.2565, lng:32.2841},
+  {id:17, name:"Suez",               slug:"suez",                lat:29.9668, lng:32.5498},
+  {id:18, name:"Ismailia",           slug:"ismailia",            lat:30.5965, lng:32.2715},
+  {id:19, name:"Damietta",           slug:"damietta",            lat:31.4175, lng:31.8144},
+  {id:20, name:"New Damietta",       slug:"new_damietta",        lat:31.4400, lng:31.6540},
+  {id:21, name:"Mansoura",           slug:"mansoura",            lat:31.0409, lng:31.3785},
+  {id:22, name:"Beni Suef",          slug:"beni_suef",           lat:29.0661, lng:31.0994},
+  {id:23, name:"Minya",              slug:"minya",               lat:28.0871, lng:30.7618},
+  {id:24, name:"Assiut 1",           slug:"assiut_1",            lat:27.1783, lng:31.1859},
+  {id:25, name:"Assiut 2",           slug:"assiut_2",            lat:27.1950, lng:31.2050},
+  {id:26, name:"Sohag",              slug:"sohag",               lat:26.5569, lng:31.6948},
+  {id:27, name:"Qena",               slug:"qena",                lat:26.1551, lng:32.7160},
+  {id:28, name:"Luxor",              slug:"luxor",               lat:25.6872, lng:32.6396},
+  {id:29, name:"Aswan",              slug:"aswan",               lat:24.0889, lng:32.8998}
+];
+
+// Build branch list
+const grid = document.getElementById('branchGrid');
+branches.forEach(b => {
+  const div = document.createElement('div');
+  div.className = 'branch-item';
+  div.id = 'bi-' + b.id;
+  div.dataset.id = b.id;
+  div.innerHTML = `<div class="branch-num">${b.id}</div><div class="branch-name">${b.name}</div>`;
+  div.addEventListener('click', () => openModal(b.name, b.slug));
+  grid.appendChild(div);
+});
+
+// Map init — constrained to Egypt bounds
+const egyptBounds = L.latLngBounds(
+  L.latLng(21.5, 24.5),
+  L.latLng(32.0, 37.5)
+);
+
+const map = L.map('mapEl', {
+  center: [26.8, 30.8],
+  zoom: 6,
+  minZoom: 5,
+  maxZoom: 16,
+  maxBounds: egyptBounds,
+  maxBoundsViscosity: 0.85
+});
+
+// OpenStreetMap tiles
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  maxZoom:18
+}).addTo(map);
+
+// Pin SVG factory
+function pinSvg(fill){
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="34" viewBox="0 0 26 34">
+    <path d="M13 0C5.82 0 0 5.82 0 13c0 8.667 13 21 13 21S26 21.667 26 13C26 5.82 20.18 0 13 0z"
+          fill="${fill}" stroke="#fff" stroke-width="2.5"/>
+    <circle cx="13" cy="13" r="4.5" fill="#fff"/>
+  </svg>`;
+}
+
+const iconDefault = (fill='#1d6fce') => L.divIcon({
+  html: pinSvg(fill), className:'', iconSize:[26,34], iconAnchor:[13,34], popupAnchor:[0,-36]
+});
+const iconHover = iconDefault('#3db3f5');
+const iconBase  = iconDefault('#1d6fce');
+
+const markers = {};
+
+branches.forEach(b => {
+  const m = L.marker([b.lat, b.lng], {icon: iconBase, title: b.name})
+    .addTo(map)
+    .bindTooltip(`<b>${b.name}</b>`, {direction:'top', offset:[0,-36], className:'aea-tip'});
+
+  m.on('click',      () => openModal(b.name, b.slug));
+  m.on('mouseover',  () => { m.setIcon(iconHover); hilite(b.id, true); });
+  m.on('mouseout',   () => { m.setIcon(iconBase);  hilite(b.id, false); });
+
+  markers[b.id] = m;
+});
+
+// List ↔ pin cross-highlight
+branches.forEach(b => {
+  const el = document.getElementById('bi-' + b.id);
+  el.addEventListener('mouseenter', () => { markers[b.id].setIcon(iconHover); markers[b.id].openTooltip(); });
+  el.addEventListener('mouseleave', () => { markers[b.id].setIcon(iconBase);  markers[b.id].closeTooltip(); });
+});
+
+function hilite(id, on) {
+  const el = document.getElementById('bi-' + id);
+  if (el) el.classList.toggle('highlighted', on);
+}
+
+// Modal
+const overlay    = document.getElementById('modalOverlay');
+const modalTitle = document.getElementById('modalTitle');
+const galleryGrid= document.getElementById('galleryGrid');
+document.getElementById('modalClose').addEventListener('click', closeModal);
+overlay.addEventListener('click', e => { if(e.target===overlay) closeModal(); });
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+
+function openModal(name, slug) {
+  modalTitle.textContent = name;
+  galleryGrid.innerHTML = '';
+  for (let i = 1; i <= 4; i++) {
+    const card = document.createElement('div');
+    card.className = 'gallery-card';
+    const img = document.createElement('img');
+    img.alt = `${name} – photo ${i}`;
+    img.src = `${slug}_${i}.jpg`;
+    const ov = document.createElement('div');
+    ov.className = 'img-overlay';
+    ov.textContent = `${name} · Photo ${i}`;
+    img.onerror = () => {
+      card.innerHTML = '';
+      const ph = document.createElement('div');
+      ph.className = 'placeholder';
+      ph.innerHTML = `<div class="ph-icon">🏢</div><div class="ph-text">${name}<br>Photo ${i}</div>`;
+      card.appendChild(ph);
+    };
+    card.appendChild(img);
+    card.appendChild(ov);
+    galleryGrid.appendChild(card);
+  }
+  overlay.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  overlay.classList.remove('open');
+  document.body.style.overflow = '';
+}
+</script>
+</body>
+</html>
